@@ -1,0 +1,40 @@
+# Blood Apps
+
+Open source apps for your own computer. Local, private and made by the community.
+
+[bloodapps.org](https://bloodapps.org/) · [Project board](https://github.com/orgs/BloodApps/projects/1)
+
+## Apps
+
+| App | What it does | Status |
+|-----|--------------|--------|
+| [BloodRunner](https://github.com/BloodApps/BloodRunner) | Runs large AI models on your own PC. A graphics card with 8 GB is enough. [Website](https://bloodrunner.bloodapps.org/) | In development, no release yet |
+| [BloodTheme](https://github.com/BloodApps/BloodTheme) | Shared themes for all BloodApps programs, as a Blood package | Planned |
+
+We also share [BloodFlow](https://github.com/BloodApps/BloodFlow), the working instructions for Claude Code that all BloodApps projects use.
+
+## Built in Blood
+
+All apps are to be written in [Blood](https://blood-lang.org/) ([source](https://github.com/anomalyco/blood)). BloodRunner still runs on TypeScript and Rust, and its rewrite is planned.
+
+## Join in
+
+You need no invitation and no membership to start: test an app, correct the documentation or write code.
+
+- [Good first issues](https://github.com/search?q=org%3ABloodApps+label%3A%22good+first+issue%22+state%3Aopen&type=issues) are small and well described
+- [Ready issues](https://github.com/search?q=org%3ABloodApps+label%3A%22status%3A+ready%22+state%3Aopen&type=issues) are agreed on, and anyone may take one
+- [Contributing guide of BloodRunner](https://github.com/BloodApps/BloodRunner/blob/main/CONTRIBUTING.md)
+- [Ask to become a member](https://github.com/BloodApps/BloodApps.github.io/issues/new?template=join.yml)
+- [Suggest an app](https://github.com/BloodApps/BloodApps.github.io/issues/new?template=app-idea.yml)
+
+## Rules
+
+The [guidelines](https://github.com/BloodApps/BloodApps.github.io/blob/main/GUIDELINES.md) hold for every app:
+
+1. The name starts with **Blood**.
+2. A clear description says what the app does and for whom.
+3. Commits follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
+4. Security comes before features.
+5. Private data never gets into a repository.
+
+The [Code of Conduct](https://github.com/BloodApps/BloodRunner/blob/main/CODE_OF_CONDUCT.md) applies everywhere. Please report security problems privately, with "Report a vulnerability" on the Security tab of the repository, never in a public issue.
