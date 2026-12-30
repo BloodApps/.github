@@ -2,7 +2,7 @@
 
 Open source apps for your own computer. Local, private and made by the community.
 
-[bloodapps.org](https://bloodapps.org/) · [Project board](https://github.com/orgs/BloodApps/projects/1)
+[bloodapps.org](https://bloodapps.org/) · [Project board](https://github.com/orgs/BloodApps/projects/1) · [Wiki](https://github.com/BloodApps/.github/wiki)
 
 ## Apps
 
