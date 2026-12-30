@@ -9,8 +9,15 @@ Open source apps for your own computer. Local, private and made by the community
 | App | What it does | Status |
 |-----|--------------|--------|
 | [BloodRunner](https://github.com/BloodApps/BloodRunner) | Runs large AI models on your own PC. A graphics card with 8 GB is enough. [Website](https://bloodrunner.bloodapps.org/) | In development, no release yet |
-| [BloodTheme](https://github.com/BloodApps/BloodTheme) | Shared themes for all BloodApps programs, as a Blood package | Planned |
+| [BloodTheme](https://github.com/BloodApps/BloodTheme) | Shared themes for all BloodApps programs, as a Blood package | In development, no release yet |
+| [BloodDive](https://github.com/BloodApps/BloodDive) | A desktop assistant that answers aloud and operates your programs | Planning, no code yet |
 | [BloodStudio](https://github.com/BloodApps/BloodStudio) | Guides you through planning and building your own app with AI | [Idea](https://github.com/BloodApps/BloodStudio/issues/1) |
+| BloodStore | An app store for checked apps | [Idea](https://github.com/BloodApps/BloodApps.github.io/issues/27) |
+| BloodVM | Creates virtual machines for Windows, macOS, Linux and Android | [Idea](https://github.com/BloodApps/BloodApps.github.io/issues/35) |
+| BloodMail | Receives and writes email | [Idea](https://github.com/BloodApps/BloodApps.github.io/issues/36) |
+| BloodOffice | Documents, tables and slides | [Idea](https://github.com/BloodApps/BloodApps.github.io/issues/37) |
+
+More ideas, such as shared packages and help with publishing, are collected in [one issue](https://github.com/BloodApps/BloodApps.github.io/issues/29).
 
 We also share [BloodFlow](https://github.com/BloodApps/BloodFlow), the working instructions for Claude Code that all BloodApps projects use.
 
