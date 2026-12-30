@@ -5,7 +5,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Set the issue fields **Level**, **Agent**, **Model**, **Model effort** and **Verification** on the right.
+        Set the issue fields **Priority**, **Effort**, **Level**, **Agent**, **Model**, **Model effort** and **Verification** on the right.
+        Subtasks are issues of their own, below this one. What this issue waits for goes into "Blocked by" under Relationships.
         Never put private data, keys or personal paths into an issue.
   - type: textarea
     id: goal
@@ -55,20 +56,7 @@ body:
     validations:
       required: true
   - type: textarea
-    id: delegation
-    attributes:
-      label: Subtasks and delegation
-      description: Every subagent brief names the skills the subagent must load.
-      value: |
-        | No. | Subtask | Role | Model | Effort | Waits for | Skills |
-        |-----|---------|------|-------|--------|-----------|--------|
-  - type: textarea
     id: boundaries
     attributes:
       label: Boundaries
       description: What must not be changed or done.
-  - type: textarea
-    id: dependencies
-    attributes:
-      label: Dependencies
-      description: Issues that must be merged first, or "none".
