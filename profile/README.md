@@ -22,7 +22,7 @@ All apps are to be written in [Blood](https://blood-lang.org/) ([source](https:/
 You need no invitation and no membership to start: test an app, correct the documentation or write code.
 
 - [Good first issues](https://github.com/search?q=org%3ABloodApps+label%3A%22good+first+issue%22+state%3Aopen&type=issues) are small and well described
-- [Ready issues](https://github.com/search?q=org%3ABloodApps+label%3A%22status%3A+ready%22+state%3Aopen&type=issues) are agreed on, and anyone may take one
+- [Issues with the status Todo](https://github.com/orgs/BloodApps/projects/1) are agreed on, and anyone may take one
 - [Contributing guide of BloodRunner](https://github.com/BloodApps/BloodRunner/blob/main/CONTRIBUTING.md)
 - [Ask to become a member](https://github.com/BloodApps/BloodApps.github.io/issues/new?template=join.yml)
 - [Suggest an app](https://github.com/BloodApps/BloodApps.github.io/issues/new?template=app-idea.yml)
