@@ -1,0 +1,74 @@
+name: Task
+description: One task that one thread can finish and verify.
+type: Task
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Set the issue fields **Level**, **Agent**, **Model**, **Model effort** and **Verification** on the right.
+        Never put private data, keys or personal paths into an issue.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What should be true when this is done, in one or two sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Links, files and earlier decisions someone needs who has not seen the discussion.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      value: |
+        - [ ] 
+    validations:
+      required: true
+  - type: textarea
+    id: test
+    attributes:
+      label: Test steps
+      description: Exact commands or clicks, and the result you expect for each. Someone else must be able to repeat them.
+      value: |
+        | No. | Step (command or click) | Expected result |
+        |-----|-------------------------|-----------------|
+        | 1   |                         |                 |
+    validations:
+      required: true
+  - type: textarea
+    id: review
+    attributes:
+      label: Review checklist
+      description: The reviewer must not have implemented any of it.
+      value: |
+        - [ ] Every "Done when" box is met and shown with a command, output or screenshot
+        - [ ] Every test step was run again by the reviewer
+        - [ ] No private data, keys or personal paths in the diff, commits or text
+        - [ ] Code and user-facing changes are documented
+        - [ ] Commits and PR title follow Conventional Commits
+        - [ ] CI is green
+    validations:
+      required: true
+  - type: textarea
+    id: delegation
+    attributes:
+      label: Subtasks and delegation
+      description: Every subagent brief names the skills the subagent must load.
+      value: |
+        | No. | Subtask | Role | Model | Effort | Waits for | Skills |
+        |-----|---------|------|-------|--------|-----------|--------|
+  - type: textarea
+    id: boundaries
+    attributes:
+      label: Boundaries
+      description: What must not be changed or done.
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
+      description: Issues that must be merged first, or "none".
