@@ -34,3 +34,25 @@ These rules apply in every BloodApps repository.
 - Before starting any issue, read Agent, Model, and Model effort and delegate exactly with those values. Sub-agents may delegate the same way. If the named model is unavailable, use the closest similar model and say which one. Workers read these fields and never write them.
 - Types: Goal is a checklist that needs the maintainer's OK. Epic is a larger multi-step effort. Story is a smaller unit of work. Task is an actionable item. Bug, Idea, and Subtask keep their usual meaning. Keep this hierarchy in every BloodApps repository.
 - A main issue body follows the BloodFlow structure: Goal, Context, Done when, Instructions, Skills, and Boundaries.
+
+The Goal type can be ignored for now.
+
+## Issue status
+
+Quoted from BloodFlow `instructions/project-manager/INSTRUCTIONS.md`:
+
+Use GitHub's own issue status, not the open or closed state alone.
+
+| Status | Meaning |
+|---|---|
+| Backlog | Written down, but not ready: something blocks it, or a decision is missing |
+| Todo | Ready to start: clear, and nothing blocks it |
+| In progress | Someone works on it |
+| In review | Its pull request waits for review or for my OK |
+| Done, Not planned, Duplicate | Closed, with the reason |
+
+BloodFlow does not define a status spelled `To-do`. It uses `Todo`.
+
+BloodFlow does not give Done a separate definition from Not planned. Both are defined only as: Closed, with the reason.
+
+BloodFlow does not give Not planned a separate definition from Done. Both are defined only as: Closed, with the reason.
