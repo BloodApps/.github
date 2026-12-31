@@ -9,6 +9,7 @@ Open source apps for your own computer. Local, private and made by the community
 | App | What it does | Status |
 |-----|--------------|--------|
 | [BloodRunner](https://github.com/BloodApps/BloodRunner) | Runs large AI models on your own PC. A graphics card with 8 GB is enough. [Website](https://bloodrunner.bloodapps.org/) | In development, no release yet |
+| [BloodLabel](https://github.com/BloodApps/BloodLabel) | A desktop app to create bands and artists and to make songs with your own Suno account | In development, no release yet |
 | [BloodTheme](https://github.com/BloodApps/BloodTheme) | Shared themes for all BloodApps programs, as a Blood package | In development, no release yet |
 | [BloodNative](https://github.com/BloodApps/BloodNative) | Blood packages that give apps one way to use sound, secret storage, the browser, files and folders on desktop and phone | Just started, packages still empty |
 | [BloodDive](https://github.com/BloodApps/BloodDive) | A desktop assistant that answers aloud and operates your programs | Planning, no code yet |
