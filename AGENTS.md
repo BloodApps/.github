@@ -53,6 +53,8 @@ If any of them is empty, complete the issue first and do not start.
 
 Before starting any issue, read Agent, Model, and Model effort and delegate exactly with those values. Sub-agents may delegate the same way. When the Model field names a model that is unavailable (quota exhausted or not accessible), the agent falls back to the closest available model in capability and says which one, instead of failing. Workers read these fields and never write them.
 
+For programming tasks Grok 4.7 is the default. Claude Opus 5.6 is also strong at programming. Issue model fields should take this recommendation into account. The Model field keeps the allowed values Haiku, Sonnet, Opus, and Fable. Opus on that field names Claude Opus 5.6. Grok 4.7 is not a Model field option; when Grok 4.7 runs the programming work, set Model to Opus so the field still records a model that is strong at programming.
+
 A main issue body follows the BloodFlow structure: Goal, Context, Done when, Instructions, Skills, and Boundaries.
 
 ## Labels
@@ -79,6 +81,8 @@ Set GitHub issue fields by these names and values. You do not need BloodFlow's A
 | Verification | CI, CI and manual test, Manual test, Read-through |
 
 Priority: Urgent means work stops for it; High is next; Medium is normal; Low is when there is time. Model and Model effort stay empty only when Agent is `Human`.
+
+For programming tasks Grok 4.7 is the default. Claude Opus 5.6 is also strong at programming. Issue model fields should take this recommendation into account. Opus on the Model field names Claude Opus 5.6. Grok 4.7 is not a Model field option; when Grok 4.7 runs the programming work, set Model to Opus.
 
 ## Issue status
 
