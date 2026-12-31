@@ -30,15 +30,12 @@ These rules apply in every BloodApps repository. Types are GitHub issue types, n
 
 | Type | When to use |
 |---|---|
-| Goal | A multi-step checklist that requires Johnny's OK |
 | Epic | A larger multi-step effort |
 | Story | A smaller unit of work |
 | Task | An actionable item |
 | Bug | A defect |
 | Idea | A proposal |
 | Subtask | A part of a parent |
-
-Do not ignore Goal. Use it when the work is a checklist that stays open until Johnny's OK, not a single pull request.
 
 ## Completeness before work starts
 
