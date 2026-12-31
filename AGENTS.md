@@ -2,6 +2,8 @@
 
 This repository belongs to [BloodApps](https://bloodapps.org). Its way of working is written for Claude Code and holds for every other AI model and coding tool too.
 
+BloodFlow is the single source of truth for project workflow and structure. It applies to every agent, not only Claude Code: Cursor, Claude, and any future agent. Before starting any work, every agent must read BloodFlow's instructions, status definitions, issue format, and delegation rules.
+
 ## Before you change anything
 
 Questions that change nothing need none of this.
