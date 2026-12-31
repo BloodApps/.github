@@ -2,6 +2,8 @@
 
 This repository belongs to [BloodApps](https://bloodapps.org). Its way of working is written for Claude Code and holds for every other AI model and coding tool too.
 
+BloodFlow is the single source of truth for project workflow and structure. It applies to every agent, not only Claude Code: Cursor, Claude, and any future agent. Before starting any work, every agent must read BloodFlow's instructions, status definitions, issue format, and delegation rules.
+
 ## Before you change anything
 
 Questions that change nothing need none of this.
@@ -25,3 +27,34 @@ Say so, and keep to these rules:
 - If `.githooks/install.sh` exists, run `sh .githooks/install.sh` once after cloning. Never use `--no-verify`.
 - Commit messages and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 - Changes reach `main` only through a small pull request. A pull request is merged only after the maintainer's OK, even when every check is green. After that OK, the maintainer or you may squash-merge, once CI is green.
+
+## Issue rules
+
+These rules apply in every BloodApps repository.
+
+- Before any issue is delegated or work starts, it must have all seven fields filled: Agent, Model, Model effort, Priority, Verification, Area, and Labels. If any field is empty, complete the issue first and do not start.
+- Before starting any issue, read Agent, Model, and Model effort and delegate exactly with those values. Sub-agents may delegate the same way. If the named model is unavailable, use the closest similar model and say which one. Workers read these fields and never write them.
+- Types: Goal is a checklist that needs the maintainer's OK. Epic is a larger multi-step effort. Story is a smaller unit of work. Task is an actionable item. Bug, Idea, and Subtask keep their usual meaning. Keep this hierarchy in every BloodApps repository.
+- A main issue body follows the BloodFlow structure: Goal, Context, Done when, Instructions, Skills, and Boundaries.
+
+The Goal type can be ignored for now.
+
+## Issue status
+
+Quoted from BloodFlow `instructions/project-manager/INSTRUCTIONS.md`:
+
+Use GitHub's own issue status, not the open or closed state alone.
+
+| Status | Meaning |
+|---|---|
+| Backlog | Written down, but not ready: something blocks it, or a decision is missing |
+| Todo | Ready to start: clear, and nothing blocks it |
+| In progress | Someone works on it |
+| In review | Its pull request waits for review or for my OK |
+| Done, Not planned, Duplicate | Closed, with the reason |
+
+BloodFlow does not define a status spelled `To-do`. It uses `Todo`.
+
+BloodFlow does not give Done a separate definition from Not planned. Both are defined only as: Closed, with the reason.
+
+BloodFlow does not give Not planned a separate definition from Done. Both are defined only as: Closed, with the reason.
