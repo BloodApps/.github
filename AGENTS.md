@@ -51,7 +51,7 @@ Before any issue is delegated or work starts, these must be filled:
 
 If any of them is empty, complete the issue first and do not start.
 
-Before starting any issue, read Agent, Model, and Model effort and delegate exactly with those values. Sub-agents may delegate the same way. If the named model is unavailable, use the closest similar model and say which one. Workers read these fields and never write them.
+Before starting any issue, read Agent, Model, and Model effort and delegate exactly with those values. Sub-agents may delegate the same way. When the Model field names a model that is unavailable (quota exhausted or not accessible), the agent falls back to the closest available model in capability and says which one, instead of failing. Workers read these fields and never write them.
 
 A main issue body follows the BloodFlow structure: Goal, Context, Done when, Instructions, Skills, and Boundaries.
 
