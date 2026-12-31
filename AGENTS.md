@@ -25,3 +25,12 @@ Say so, and keep to these rules:
 - If `.githooks/install.sh` exists, run `sh .githooks/install.sh` once after cloning. Never use `--no-verify`.
 - Commit messages and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 - Changes reach `main` only through a small pull request. A pull request is merged only after the maintainer's OK, even when every check is green. After that OK, the maintainer or you may squash-merge, once CI is green.
+
+## Issue rules
+
+These rules apply in every BloodApps repository.
+
+- Before any issue is delegated or work starts, it must have all seven fields filled: Agent, Model, Model effort, Priority, Verification, Area, and Labels. If any field is empty, complete the issue first and do not start.
+- Before starting any issue, read Agent, Model, and Model effort and delegate exactly with those values. Sub-agents may delegate the same way. If the named model is unavailable, use the closest similar model and say which one. Workers read these fields and never write them.
+- Types: Goal is a checklist that needs the maintainer's OK. Epic is a larger multi-step effort. Story is a smaller unit of work. Task is an actionable item. Bug, Idea, and Subtask keep their usual meaning. Keep this hierarchy in every BloodApps repository.
+- A main issue body follows the BloodFlow structure: Goal, Context, Done when, Instructions, Skills, and Boundaries.
