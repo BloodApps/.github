@@ -3,7 +3,7 @@
 Thank you for helping. These rules hold in every BloodApps repository. A repository can add rules of its own, but not drop any of these. The [guidelines for every app](https://github.com/BloodApps/BloodApps.github.io/blob/main/GUIDELINES.md) hold too.
 
 > [!IMPORTANT]
-> **Every pull request needs an issue.** A pull request from outside without an issue, or one that breaks the [rules below](#the-rules-the-check-enforces), is **closed automatically**.
+> **Every pull request needs an issue.** A pull request from outside without an issue, or one that breaks the [rules below](#the-rules-the-check-enforces), is **closed automatically**, usually within about an hour.
 
 ## In short
 
@@ -50,8 +50,8 @@ Want to take an issue? Comment on it first, so that nobody does the same work tw
 
 What happens when a rule is broken:
 
-- **You have no write access to the repository:** the pull request is closed with a comment that says what was missing. GitHub does not let you reopen it, so fix it and open a new one. If you think this was a mistake, say so in the closed pull request.
-- **You have write access** (maintainers and the agents working for them), your branch is in the repository itself, or you are a bot: nothing is closed. The check turns red, and editing the title or the description runs it again.
+- **You have no write access to the repository:** the pull request is closed with a comment (the check usually turns red first) that says what was missing. GitHub does not let you reopen it, so fix it and open a new one. If you think this was a mistake, say so in the closed pull request.
+- **You have write access** (maintainers and the agents working for them), your branch is in the repository itself, or you are a bot: nothing is closed. The check stays red, and editing the title or the description runs it again.
 
 Dependabot is exempt.
 

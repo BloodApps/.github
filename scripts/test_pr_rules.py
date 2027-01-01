@@ -1,8 +1,12 @@
 """Tests for pr_rules.py: python3 -B -m unittest discover -s scripts"""
 
+import contextlib
+import io
 import pathlib
 import unittest
 import urllib.error
+from datetime import datetime, timezone
+from unittest import mock
 
 import pr_rules
 
@@ -24,9 +28,9 @@ def check(title="fix: keep the volume", body=GOOD, issues=((REPO, 12),)):
     return pr_rules.problems(title, body, REPO, lambda r, n: (r, n) in issues)
 
 
-def event(action="opened", author="stranger", sender=None, head="stranger/BloodTheme"):
-    return {"action": action, "sender": {"login": sender or author},
-            "pull_request": {"user": {"login": author}, "head": {"repo": {"full_name": head}}}}
+def pull(number=1, author="stranger", head="stranger/BloodTheme", body=""):
+    return {"number": number, "title": "fix: x", "body": body, "user": {"login": author},
+            "head": {"repo": {"full_name": head}}}
 
 
 def rights(repo, login):
@@ -81,6 +85,12 @@ class Rules(unittest.TestCase):
         pr_rules.problems("fix: x", body, REPO, lambda r, n: calls.append(n))
         self.assertEqual(len(calls), pr_rules.MAX_LOOKUPS)
 
+    def test_comments_in_code_blocks_are_no_headings(self):
+        code = "```\n# run the tests\npytest\n```"
+        body = GOOD.split("| Step")[0] + code
+        self.assertEqual(check(body=body), [])
+        self.assertEqual(len(check(body=f"Closes #12\n```\n{GOOD}\n```")), 2)
+
     def test_titles(self):
         self.assertEqual(check(title="feat(ui)!: draw the frame"), [])
         for title in ("Update README", "fix: done.", "fix:", "fix: " + "x" * 70):
@@ -88,30 +98,61 @@ class Rules(unittest.TestCase):
 
 
 class Closing(unittest.TestCase):
-    def close(self, **kwargs):
-        return pr_rules.should_close(event(**kwargs), REPO, rights)
+    def sweep(self, *pulls, events=()):
+        """The writing calls that a sweep over these pull requests makes."""
+        writes = []
 
-    def test_outside_pull_request_is_closed(self):
-        self.assertTrue(self.close())
-        self.assertTrue(self.close(action="reopened"))
+        def api(method, path, data=None):
+            if method != "GET":
+                writes.append((method, path))
+                return {}
+            if "/events" in path:
+                return list(events)
+            if "/pulls?" in path:
+                return list(pulls)
+            for one in pulls:
+                if path.endswith(f"/pulls/{one['number']}"):
+                    return one
+            raise urllib.error.HTTPError(path, 404, "no such issue", None, None)
+
+        with mock.patch.object(pr_rules, "api", api), \
+                mock.patch.object(pr_rules, "permission", rights), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(pr_rules.sweep(REPO), 0)
+        return writes
+
+    def test_outside_pull_request_is_closed_and_told_why(self):
+        self.assertEqual(self.sweep(pull(7)),
+                         [("PATCH", f"/repos/{REPO}/pulls/7"),
+                          ("POST", f"/repos/{REPO}/issues/7/comments")])
 
     def test_team_and_bots_are_never_closed(self):
-        self.assertFalse(self.close(author="owner"))
-        self.assertFalse(self.close(author="helper"))
-        self.assertFalse(self.close(author="claude[bot]"))
-        self.assertFalse(self.close(head=REPO))
-
-    def test_edits_and_pushes_never_close(self):
-        self.assertFalse(self.close(action="edited"))
-        self.assertFalse(self.close(action="synchronize"))
+        self.assertEqual(self.sweep(pull(author="owner"), pull(author="helper"),
+                                    pull(author="claude[bot]"), pull(head=REPO),
+                                    pull(author="dependabot[bot]")), [])
 
     def test_a_maintainer_can_overrule_by_reopening(self):
-        self.assertFalse(self.close(action="reopened", sender="owner"))
+        event = {"event": "reopened", "actor": {"login": "helper"}}
+        self.assertEqual(self.sweep(pull(), events=[event]), [])
+
+    def test_reopening_from_outside_does_not_protect(self):
+        event = {"event": "reopened", "actor": {"login": "stranger"}}
+        self.assertEqual(len(self.sweep(pull(), events=[event])), 2)
+
+    def test_a_new_pull_request_has_time_to_be_finished(self):
+        now = datetime.now(timezone.utc).isoformat()
+        self.assertEqual(self.sweep({**pull(), "created_at": now}), [])
+
+    def test_an_issue_closed_after_the_pull_request_was_opened_counts(self):
+        issue = {"state": "closed", "closed_at": "2027-01-02T00:00:00Z"}
+        with mock.patch.object(pr_rules, "api", lambda *a: issue):
+            self.assertTrue(pr_rules.is_open_issue(REPO, 12, "2027-01-01T00:00:00Z"))
+            self.assertFalse(pr_rules.is_open_issue(REPO, 12, "2027-01-03T00:00:00Z"))
 
     def test_unknown_permission_closes_nothing(self):
         def broken(repo, login):
             raise urllib.error.URLError("down")
-        self.assertFalse(pr_rules.should_close(event(), REPO, broken))
+        self.assertTrue(pr_rules.trusted(pull(), REPO, "stranger", broken))
 
 
 if __name__ == "__main__":
