@@ -54,6 +54,15 @@ jobs:
 
 GitHub may start a schedule late, and it stops one in a public repository after 60 days without activity.
 
+## Shared CI workflows
+
+Two more workflows are reusable, so that the apps do not each keep a copy. The comments at the top of each file say how to call it.
+
+| Workflow | What it does |
+|---|---|
+| `.github/workflows/blood-check.yml` | Runs the `check.sh` of an app with the packages and caches it needs |
+| `.github/workflows/private-data-check.yml` | Checks a pull request for private data and for the commit format |
+
 Tests of the script: `python3 -B -m unittest discover -s scripts -v`
 
 The rules for all apps are in the [guidelines](https://github.com/BloodApps/BloodApps.github.io/blob/main/GUIDELINES.md).
