@@ -1,0 +1,151 @@
+"""Enforce the pull request rules of CONTRIBUTING.md.
+
+Run by .github/workflows/pr-rules.yml on pull_request_target. It reads the event from
+GITHUB_EVENT_PATH and talks to the GitHub API with GITHUB_TOKEN. Only the standard library.
+
+A pull request that breaks a rule fails the job. It is also closed, but only when its author
+cannot write to the repository (see `trusted`). With DRY_RUN=1 nothing is written.
+"""
+
+import json
+import os
+import re
+import sys
+import urllib.error
+import urllib.request
+
+ORG = "BloodApps"
+RULES_URL = f"https://github.com/{ORG}/.github/blob/main/CONTRIBUTING.md"
+MARKER = "<!-- pr-rules -->"
+TITLE = re.compile(
+    r"^(feat|fix|build|chore|ci|docs|perf|refactor|revert|style|test)(\([^()]+\))?!?: \S")
+# "Closes #12", "Part of Owner/repo#3" or "Fixes https://github.com/Owner/repo/issues/4"
+LINK = re.compile(
+    r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|part of|refs?)\b:?\s+"
+    r"(?:(?:https://github\.com/)?(?P<repo>[\w.-]+/[\w.-]+?))?(?:#|/issues/)(?P<number>\d+)\b",
+    re.IGNORECASE)
+
+
+def visible(body):
+    """The description without HTML comments and code, which must not count as content."""
+    body = re.sub(r"<!--.*?(-->|\Z)", "", body or "", flags=re.DOTALL)
+    return re.sub(r"```.*?(```|\Z)|`[^`\n]*`", "", body, flags=re.DOTALL)
+
+
+def section(body, heading):
+    """The text under "## heading", without empty table rows and table headers."""
+    match = re.search(rf"^##+[ \t]*{heading}[^\n]*\n(.*?)(?=^##+ |\Z)",
+                      body or "", re.IGNORECASE | re.MULTILINE | re.DOTALL)
+    if not match:
+        return ""
+    text = re.sub(r"<!--.*?(-->|\Z)", "", match.group(1), flags=re.DOTALL)
+    text = re.sub(r"^\|.*\n\|[ \t:|-]+\|[ \t]*$", "", text, flags=re.MULTILINE)
+    return re.sub(r"^[ \t|]*$", "", text, flags=re.MULTILINE).strip()
+
+
+def links(body, repo):
+    """The issues that the description links, as (repository, number)."""
+    return [(m["repo"] or repo, int(m["number"])) for m in LINK.finditer(visible(body))]
+
+
+def problems(title, body, repo, is_open_issue):
+    """Every broken rule as a sentence. An empty list means the pull request is fine."""
+    found = []
+    if not any(r.split("/")[0].lower() == ORG.lower() and is_open_issue(r, n)
+               for r, n in links(body, repo)):
+        found.append(f"The description links no open issue of {ORG}. Add `Closes #<number>`, "
+                     "or `Part of #<number>` if more pull requests follow.")
+    if not TITLE.match(title) or len(title) > 72 or title.endswith("."):
+        found.append("The title does not follow Conventional Commits: `<type>(<part>): <what>`, "
+                     "at most 72 characters, no period at the end.")
+    for heading in ("What changed", "How it was tested"):
+        if not section(body, heading):
+            found.append(f'The section "## {heading}" is missing or empty.')
+    return found
+
+
+def api(method, path, data=None):
+    """One call of the GitHub REST API, returning the decoded answer."""
+    request = urllib.request.Request(
+        os.environ.get("GITHUB_API_URL", "https://api.github.com") + path,
+        method=method,
+        data=None if data is None else json.dumps(data).encode(),
+        headers={"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}",
+                 "Accept": "application/vnd.github+json"})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return json.load(response)
+
+
+def is_open_issue(repo, number):
+    """Whether repo#number exists, is open and is an issue, not a pull request."""
+    try:
+        issue = api("GET", f"/repos/{repo}/issues/{number}")
+    except urllib.error.HTTPError as error:
+        if error.code in (404, 410):
+            return False
+        raise
+    return issue["state"] == "open" and "pull_request" not in issue
+
+
+def trusted(pull, repo, login, permission):
+    """Whether this person or bot must never have a pull request closed.
+
+    author_association is not used: for members who hide their membership it says CONTRIBUTOR.
+    When the permission cannot be read, the answer is yes, so that nothing is closed by mistake.
+    """
+    head = (pull.get("head") or {}).get("repo") or {}
+    if head.get("full_name") == repo or login.endswith("[bot]"):
+        return True
+    try:
+        return permission(repo, login) in ("admin", "maintain", "write")
+    except urllib.error.URLError:
+        return True
+
+
+def permission(repo, login):
+    """The repository permission of a user: admin, write, read or none."""
+    return api("GET", f"/repos/{repo}/collaborators/{login}/permission")["permission"]
+
+
+def should_close(event, repo, permission_of=permission):
+    """Close only a newly opened or reopened pull request, and only one from outside.
+
+    A maintainer who reopens such a pull request overrules the check, and later edits or
+    pushes do not close it again.
+    """
+    pull = event["pull_request"]
+    if event["action"] not in ("opened", "reopened"):
+        return False
+    if trusted(pull, repo, pull["user"]["login"], permission_of):
+        return False
+    return event["action"] == "opened" or not trusted({}, repo, event["sender"]["login"],
+                                                      permission_of)
+
+
+def main():
+    """Check the pull request of the event. Returns the exit code of the job."""
+    with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as file:
+        event = json.load(file)
+    pull, repo = event["pull_request"], event["repository"]["full_name"]
+    if pull["user"]["login"] == "dependabot[bot]":
+        return 0
+    found = problems(pull["title"], pull["body"], repo, is_open_issue)
+    if not found:
+        print("The pull request follows the rules.")
+        return 0
+    text = "\n".join(f"- {problem}" for problem in found)
+    print(f"{text}\n\nRules: {RULES_URL}")
+    if should_close(event, repo):
+        if os.environ.get("DRY_RUN"):
+            print("Dry run: this pull request would be closed.")
+        else:
+            comment = (f"{MARKER}\nThank you. This pull request is closed because it does not "
+                       f"follow the [contribution rules]({RULES_URL}):\n\n{text}\n\n"
+                       "Please fix this and open a new pull request.")
+            api("POST", f"/repos/{repo}/issues/{pull['number']}/comments", {"body": comment})
+            api("PATCH", f"/repos/{repo}/pulls/{pull['number']}", {"state": "closed"})
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
