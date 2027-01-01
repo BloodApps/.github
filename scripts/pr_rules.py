@@ -1,10 +1,15 @@
 """Enforce the pull request rules of CONTRIBUTING.md.
 
-Run by .github/workflows/pr-rules.yml on pull_request_target. It reads the event from
-GITHUB_EVENT_PATH and talks to the GitHub API with GITHUB_TOKEN. Only the standard library.
+Two ways to run it, both through .github/workflows/pr-rules.yml:
 
-A pull request that breaks a rule fails the job. It is also closed, but only when its author
-cannot write to the repository (see `trusted`). With DRY_RUN=1 nothing is written.
+- without arguments, on pull_request: it checks the pull request of the event and fails the job
+  when a rule is broken. For a pull request from a fork the token can only read.
+- with --close, on a schedule: it looks at every open pull request and closes those that break a
+  rule, but only when their author cannot write to the repository (see `trusted`).
+
+It talks to the GitHub API with GITHUB_TOKEN and needs only the standard library.
+With DRY_RUN=1 nothing is written. pull_request_target would allow closing at once, but GitHub
+blocks it in public repositories unless a policy allows it.
 """
 
 import json
@@ -17,6 +22,7 @@ import urllib.request
 ORG = "BloodApps"
 RULES_URL = f"https://github.com/{ORG}/.github/blob/main/CONTRIBUTING.md"
 MARKER = "<!-- pr-rules -->"
+BOT = "github-actions[bot]"
 TITLE = re.compile(
     r"^(feat|fix|build|chore|ci|docs|perf|refactor|revert|style|test)(\([^()]+\))?!?: \S")
 # The headings of the two sections that every description needs. Repositories with their own
@@ -130,55 +136,84 @@ def permission(repo, login):
     return api("GET", f"/repos/{repo}/collaborators/{login}/permission")["permission"]
 
 
-def should_close(event, repo, permission_of=permission):
-    """Close only a newly opened or reopened pull request, and only one from outside.
+def check(repo, pull):
+    """The broken rules of one pull request. Dependabot is exempt."""
+    if pull["user"]["login"] == "dependabot[bot]":
+        return []
+    return problems(pull["title"], pull["body"], repo, is_open_issue)
 
-    A maintainer who reopens such a pull request overrules the check, and later edits or
-    pushes do not close it again.
+
+def pages(path):
+    """All entries of a list of the API."""
+    number = 1
+    while True:
+        batch = api("GET", f"{path}{'&' if '?' in path else '?'}per_page=100&page={number}")
+        yield from batch
+        if len(batch) < 100:
+            return
+        number += 1
+
+
+def was_closed_before(repo, number):
+    """Whether this check has closed the pull request once already.
+
+    Such a pull request is only open again because a maintainer reopened it, which overrules the
+    check. Only a comment of the workflow itself counts, so that nobody can fake the marker.
     """
-    pull = event["pull_request"]
-    if event["action"] not in ("opened", "reopened"):
-        return False
-    if trusted(pull, repo, pull["user"]["login"], permission_of):
-        return False
-    return event["action"] == "opened" or not trusted({}, repo, event["sender"]["login"],
-                                                      permission_of)
+    return any(c["user"]["login"] == BOT and MARKER in (c["body"] or "")
+               for c in pages(f"/repos/{repo}/issues/{number}/comments"))
 
 
-def current(event, repo):
-    """The event with the pull request as it is now, so a quick correction counts."""
-    pull = api("GET", f"/repos/{repo}/pulls/{event['pull_request']['number']}")
-    return {**event, "pull_request": pull}
+def close(repo, number, found):
+    """Close the pull request and say why."""
+    text = "\n".join(f"- {problem}" for problem in found)
+    comment = (f"{MARKER}\nThank you. This pull request is closed because it does not "
+               f"follow the [contribution rules]({RULES_URL}):\n\n{text}\n\n"
+               "Please fix this and open a new pull request.")
+    api("PATCH", f"/repos/{repo}/pulls/{number}", {"state": "closed"})
+    api("POST", f"/repos/{repo}/issues/{number}/comments", {"body": comment})
 
 
-def main():
-    """Check the pull request of the event. Returns the exit code of the job."""
+def sweep(repo):
+    """Close the open pull requests from outside that break a rule. Returns the exit code.
+
+    One pull request that cannot be checked does not stop the others.
+    """
+    failed = 0
+    for pull in list(pages(f"/repos/{repo}/pulls?state=open")):
+        number = pull["number"]
+        try:
+            found = check(repo, pull)
+            if (not found or trusted(pull, repo, pull["user"]["login"], permission)
+                    or was_closed_before(repo, number)):
+                continue
+            if os.environ.get("DRY_RUN"):
+                print(f"#{number}: would be closed (dry run)")
+            else:
+                close(repo, number, found)
+                print(f"#{number}: closed")
+        except urllib.error.URLError as error:
+            print(f"#{number}: could not be checked: {error}")
+            failed = 1
+    return failed
+
+
+def main(arguments):
+    """Returns the exit code of the job."""
+    if "--close" in arguments:
+        return sweep(os.environ["GITHUB_REPOSITORY"])
     with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as file:
         event = json.load(file)
     repo = event["repository"]["full_name"]
-    event = current(event, repo)
-    pull = event["pull_request"]
-    if pull["user"]["login"] == "dependabot[bot]":
-        return 0
-    found = problems(pull["title"], pull["body"], repo, is_open_issue)
+    # read again: a re-run repeats the old event, and the description may be fixed by now
+    found = check(repo, api("GET", f"/repos/{repo}/pulls/{event['pull_request']['number']}"))
     if not found:
         print("The pull request follows the rules.")
         return 0
     text = "\n".join(f"- {problem}" for problem in found)
     print(f"{text}\n\nRules: {RULES_URL}")
-    # A re-run repeats an old event: it must not close what was reopened in the meantime.
-    first_run = os.environ.get("GITHUB_RUN_ATTEMPT", "1") == "1"
-    if first_run and pull.get("state", "open") == "open" and should_close(event, repo):
-        if os.environ.get("DRY_RUN"):
-            print("Dry run: this pull request would be closed.")
-        else:
-            comment = (f"{MARKER}\nThank you. This pull request is closed because it does not "
-                       f"follow the [contribution rules]({RULES_URL}):\n\n{text}\n\n"
-                       "Please fix this and open a new pull request.")
-            api("POST", f"/repos/{repo}/issues/{pull['number']}/comments", {"body": comment})
-            api("PATCH", f"/repos/{repo}/pulls/{pull['number']}", {"state": "closed"})
     return 1
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

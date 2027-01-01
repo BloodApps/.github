@@ -14,15 +14,33 @@ A repository with its own `.github/ISSUE_TEMPLATE` folder does not show the form
 
 ## Pull request check
 
-`.github/workflows/pr-rules.yml` runs `scripts/pr_rules.py`, which enforces the rules in `CONTRIBUTING.md`.
-GitHub does not apply a workflow to other repositories by itself. A repository takes part with this file as
-`.github/workflows/pr-rules-caller.yml`:
+`scripts/pr_rules.py`, run through `.github/workflows/pr-rules.yml`, enforces the rules in `CONTRIBUTING.md`.
+GitHub does not apply a workflow to other repositories by itself. A repository takes part with two files.
+
+`.github/workflows/pr-rules-caller.yml` turns the check of a pull request red:
 
 ```yaml
 name: PR rules
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, edited, synchronize]
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+jobs:
+  rules:
+    uses: BloodApps/.github/.github/workflows/pr-rules.yml@main
+```
+
+`.github/workflows/pr-rules-close.yml` closes pull requests from outside that break a rule, once an hour:
+
+```yaml
+name: PR rules, close
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
 permissions:
   contents: read
   issues: read
@@ -30,9 +48,12 @@ permissions:
 jobs:
   rules:
     uses: BloodApps/.github/.github/workflows/pr-rules.yml@main
+    with:
+      close: true
 ```
+
+GitHub may start a schedule late, and it stops one in a public repository after 60 days without activity.
 
 Tests of the script: `python3 -B -m unittest discover -s scripts -v`
 
 The rules for all apps are in the [guidelines](https://github.com/BloodApps/BloodApps.github.io/blob/main/GUIDELINES.md).
-

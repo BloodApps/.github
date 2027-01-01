@@ -1,11 +1,11 @@
 name: PR rules
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, edited, synchronize]
 permissions:
   contents: read
   issues: read
-  pull-requests: write
+  pull-requests: read
 jobs:
   rules:
     uses: BloodApps/.github/.github/workflows/pr-rules.yml@main
