@@ -28,39 +28,54 @@ SECTIONS = {
 }
 # "Closes #12", "Part of Owner/repo#3" or "Fixes https://github.com/Owner/repo/issues/4"
 LINK = re.compile(
-    r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|part of|refs?)\b:?\s+"
-    r"(?:(?:https://github\.com/)?(?P<repo>[\w.-]+/[\w.-]+?))?(?:#|/issues/)(?P<number>\d+)\b",
-    re.IGNORECASE)
+    r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|part of)\b[*_]*:?[*_]*\s+\[?"
+    r"(?:(?:https://github\.com/)?(?P<repo>[\w.-]+/[\w.-]+?))?(?:#|/issues/)(?P<number>\d{1,9})\b",
+    re.IGNORECASE | re.ASCII)
+MAX_LOOKUPS = 5  # every link costs one API call, and the quota is shared by the repository
 
 
 def visible(body):
-    """The description without HTML comments and code, which must not count as content."""
-    body = re.sub(r"<!--.*?(-->|\Z)", "", body or "", flags=re.DOTALL)
-    return re.sub(r"```.*?(```|\Z)|`[^`\n]*`", "", body, flags=re.DOTALL)
+    """The description without what a reader does not see as text: code and HTML comments."""
+    body = (body or "").replace("\r\n", "\n")  # the web editor of GitHub sends CRLF
+    # one pass, so that "<!--" inside code does not swallow the rest of the description
+    return re.sub(r"^ {0,3}(```|~~~).*?(^ {0,3}\1|\Z)|`[^`\n]*`|<!--.*?(-->|\Z)",
+                  lambda m: "code" if m[0].startswith("`") and not m[0].startswith("```") else "",
+                  body, flags=re.MULTILINE | re.DOTALL)
 
 
 def section(body, headings):
-    """The text under a "##" heading that matches, without empty table rows and table headers."""
-    body = (body or "").replace("\r\n", "\n")  # the web editor of GitHub sends CRLF
-    match = re.search(rf"^##+[ \t]*(?:{headings})[ \t:]*\n(.*?)(?=^##+ |\Z)",
-                      body, re.IGNORECASE | re.MULTILINE | re.DOTALL)
+    """The text under a heading that matches, up to the next heading of the same or a higher level.
+
+    Code blocks count as content. Empty table rows, table headers, list markers and empty
+    check boxes do not.
+    """
+    body = (body or "").replace("\r\n", "\n")
+    # comments go, code stays, also when it mentions "<!--"
+    body = re.sub(r"(```.*?```|`[^`\n]*`)|<!--.*?(?:-->|\Z)", lambda m: m[1] or "", body,
+                  flags=re.DOTALL)
+    match = re.search(rf"^(#{{1,6}})[ \t]*[*_]*(?:{headings})[ \t:?*_]*$", body,
+                      re.IGNORECASE | re.MULTILINE)
     if not match:
         return ""
-    text = re.sub(r"<!--.*?(-->|\Z)", "", match.group(1), flags=re.DOTALL)
+    text = body[match.end():]
+    text = re.split(rf"^#{{1,{len(match[1])}}}[ \t]", text, maxsplit=1, flags=re.MULTILINE)[0]
+    text = re.sub(r"^#.*$", "", text, flags=re.MULTILINE)
     text = re.sub(r"^\|.*\n\|[ \t:|-]+\|[ \t]*$", "", text, flags=re.MULTILINE)
-    return re.sub(r"^[ \t|]*$", "", text, flags=re.MULTILINE).strip()
+    text = re.sub(r"\[[ xX]?\]", "", text)
+    return text.strip() if re.search(r"\w", text) else ""
 
 
 def links(body, repo):
-    """The issues that the description links, as (repository, number)."""
-    return [(m["repo"] or repo, int(m["number"])) for m in LINK.finditer(visible(body))]
+    """The issues of the organization that the description links, as (repository, number)."""
+    found = [(m["repo"] or repo, int(m["number"])) for m in LINK.finditer(visible(body))]
+    ours = [(r, n) for r, n in dict.fromkeys(found) if r.split("/")[0].lower() == ORG.lower()]
+    return ours[:MAX_LOOKUPS]
 
 
 def problems(title, body, repo, is_open_issue):
     """Every broken rule as a sentence. An empty list means the pull request is fine."""
     found = []
-    if not any(r.split("/")[0].lower() == ORG.lower() and is_open_issue(r, n)
-               for r, n in links(body, repo)):
+    if not any(is_open_issue(r, n) for r, n in links(body, repo)):
         found.append(f"The description links no open issue of {ORG}. Add `Closes #<number>`, "
                      "or `Part of #<number>` if more pull requests follow.")
     if not TITLE.match(title) or len(title) > 72 or title.endswith("."):
@@ -130,11 +145,19 @@ def should_close(event, repo, permission_of=permission):
                                                       permission_of)
 
 
+def current(event, repo):
+    """The event with the pull request as it is now, so a quick correction counts."""
+    pull = api("GET", f"/repos/{repo}/pulls/{event['pull_request']['number']}")
+    return {**event, "pull_request": pull}
+
+
 def main():
     """Check the pull request of the event. Returns the exit code of the job."""
     with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as file:
         event = json.load(file)
-    pull, repo = event["pull_request"], event["repository"]["full_name"]
+    repo = event["repository"]["full_name"]
+    event = current(event, repo)
+    pull = event["pull_request"]
     if pull["user"]["login"] == "dependabot[bot]":
         return 0
     found = problems(pull["title"], pull["body"], repo, is_open_issue)
@@ -143,7 +166,9 @@ def main():
         return 0
     text = "\n".join(f"- {problem}" for problem in found)
     print(f"{text}\n\nRules: {RULES_URL}")
-    if should_close(event, repo):
+    # A re-run repeats an old event: it must not close what was reopened in the meantime.
+    first_run = os.environ.get("GITHUB_RUN_ATTEMPT", "1") == "1"
+    if first_run and pull.get("state", "open") == "open" and should_close(event, repo):
         if os.environ.get("DRY_RUN"):
             print("Dry run: this pull request would be closed.")
         else:

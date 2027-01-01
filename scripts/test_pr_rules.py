@@ -41,12 +41,14 @@ class Rules(unittest.TestCase):
         self.assertEqual(len(check(body=TEMPLATE.read_text(encoding="utf-8"))), 3)
 
     def test_issue_links(self):
-        for line in ("Part of #12", "fixes: #12", "Refs BloodApps/BloodTheme#12",
+        for line in ("Part of #12", "fixes: #12", "**Closes** #12",
+                     "Closes #99, closes [#12](https://github.com/x)", "`<!--` Closes #12",
                      "Closes https://github.com/BloodApps/BloodTheme/issues/12"):
             self.assertEqual(check(body=GOOD.replace("Closes #12", line)), [], line)
 
     def test_what_is_no_issue_link(self):
-        for line in ("#12", "<!-- Closes #12 -->", "`Closes #12`", "Closes #99",
+        for line in ("#12", "refs #12", "~~~\nCloses #12\n~~~", "Closes BloodApps/ä#1",
+                     "Closes #" + "9" * 5000, "<!-- Closes #12 -->", "`Closes #12`", "Closes #99",
                      "Closes someone/else#12"):
             body = GOOD.replace("Closes #12", line)
             self.assertEqual(len(check(body=body, issues=((REPO, 12), ("someone/else", 12)))),
@@ -62,6 +64,22 @@ class Rules(unittest.TestCase):
         empty = TEMPLATE.read_text(encoding="utf-8").replace("\n", "\r\n")
         self.assertEqual(len(check(body=empty)), 3)
         self.assertEqual(len(check(body=GOOD.replace("What changed", "What I could not test"))), 1)
+
+    def test_subheadings_and_punctuation(self):
+        for heading in ("## What changed?", "## **What changed**", "# What changed",
+                        "## What changed\n\n### Player"):
+            self.assertEqual(check(body=GOOD.replace("## What changed", heading)), [], heading)
+
+    def test_hidden_or_empty_sections(self):
+        for text in ("-", "- [ ] ", "<!-- done -->"):
+            self.assertEqual(len(check(body=GOOD.replace("The volume is kept.", text))), 1, text)
+        self.assertEqual(len(check(body=f"<!--\n{GOOD}\n-->")), 3)
+
+    def test_lookups_are_limited(self):
+        calls = []
+        body = "Closes #1 " * 9000 + " ".join(f"closes #{n}" for n in range(2, 50))
+        pr_rules.problems("fix: x", body, REPO, lambda r, n: calls.append(n))
+        self.assertEqual(len(calls), pr_rules.MAX_LOOKUPS)
 
     def test_titles(self):
         self.assertEqual(check(title="feat(ui)!: draw the frame"), [])

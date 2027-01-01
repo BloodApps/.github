@@ -15,7 +15,7 @@ Thank you for helping. These rules hold in every BloodApps repository. A reposit
 
 ## Issues
 
-Use the form that fits:
+Use the form that fits. A repository with forms of its own shows those instead:
 
 | Form | Use it when |
 |---|---|
@@ -44,7 +44,7 @@ Want to take an issue? Comment on it first, so that nobody does the same work tw
 
 | Rule | Example |
 |---|---|
-| The description links an **open issue** of BloodApps with `Closes #12`, or `Part of #12` when more pull requests follow | `Closes #12`, `Part of BloodApps/BloodTheme#3` |
+| The description links an **open issue** of BloodApps with `Closes #12` (also `Fixes` or `Resolves`), or `Part of #12` when more pull requests follow | `Closes #12`, `Part of BloodApps/BloodTheme#3` |
 | The title follows [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), at most 72 characters, no period at the end | `fix(player): keep the volume after a restart` |
 | "What changed" and "How it was tested" are filled in | |
 
