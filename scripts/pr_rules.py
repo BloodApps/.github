@@ -18,11 +18,11 @@ import re
 import sys
 import urllib.error
 import urllib.request
+from datetime import datetime, timedelta, timezone
 
 ORG = "BloodApps"
 RULES_URL = f"https://github.com/{ORG}/.github/blob/main/CONTRIBUTING.md"
-MARKER = "<!-- pr-rules -->"
-BOT = "github-actions[bot]"
+GRACE = timedelta(minutes=15)
 TITLE = re.compile(
     r"^(feat|fix|build|chore|ci|docs|perf|refactor|revert|style|test)(\([^()]+\))?!?: \S")
 # The headings of the two sections that every description needs. Repositories with their own
@@ -59,6 +59,9 @@ def section(body, headings):
     # comments go, code stays, also when it mentions "<!--"
     body = re.sub(r"(```.*?```|`[^`\n]*`)|<!--.*?(?:-->|\Z)", lambda m: m[1] or "", body,
                   flags=re.DOTALL)
+    # a "# comment" in a code block is not a heading
+    body = re.sub(r"^ {0,3}(```|~~~).*?(^ {0,3}\1|\Z)", lambda m: m[0].replace("#", "+"), body,
+                  flags=re.MULTILINE | re.DOTALL)
     match = re.search(rf"^(#{{1,6}})[ \t]*[*_]*(?:{headings})[ \t:?*_]*$", body,
                       re.IGNORECASE | re.MULTILINE)
     if not match:
@@ -105,15 +108,21 @@ def api(method, path, data=None):
         return json.load(response)
 
 
-def is_open_issue(repo, number):
-    """Whether repo#number exists, is open and is an issue, not a pull request."""
+def is_open_issue(repo, number, since=None):
+    """Whether repo#number is an issue, not a pull request, that is open.
+
+    An issue that was closed after `since`, when the pull request was opened, counts too: closing
+    it must not get a pull request closed that was fine before.
+    """
     try:
         issue = api("GET", f"/repos/{repo}/issues/{number}")
     except urllib.error.HTTPError as error:
         if error.code in (404, 410):
             return False
         raise
-    return issue["state"] == "open" and "pull_request" not in issue
+    # both times are ISO 8601 in UTC, so they compare as text
+    still_counts = issue["state"] == "open" or bool(since) and issue["closed_at"] > since
+    return still_counts and "pull_request" not in issue
 
 
 def trusted(pull, repo, login, permission):
@@ -140,7 +149,8 @@ def check(repo, pull):
     """The broken rules of one pull request. Dependabot is exempt."""
     if pull["user"]["login"] == "dependabot[bot]":
         return []
-    return problems(pull["title"], pull["body"], repo, is_open_issue)
+    return problems(pull["title"], pull["body"], repo,
+                    lambda r, n: is_open_issue(r, n, pull.get("created_at")))
 
 
 def pages(path):
@@ -154,20 +164,26 @@ def pages(path):
         number += 1
 
 
-def was_closed_before(repo, number):
-    """Whether this check has closed the pull request once already.
+def reopened_by_team(repo, number):
+    """Whether someone with write access reopened the pull request last, which overrules the check."""
+    actors = [e["actor"]["login"] for e in pages(f"/repos/{repo}/issues/{number}/events")
+              if e["event"] == "reopened" and e.get("actor")]
+    return bool(actors) and trusted({}, repo, actors[-1], permission)
 
-    Such a pull request is only open again because a maintainer reopened it, which overrules the
-    check. Only a comment of the workflow itself counts, so that nobody can fake the marker.
-    """
-    return any(c["user"]["login"] == BOT and MARKER in (c["body"] or "")
-               for c in pages(f"/repos/{repo}/issues/{number}/comments"))
+
+def young(pull):
+    """Whether the pull request is so new that its author may still be writing the description."""
+    opened = pull.get("created_at")
+    if not opened:
+        return False
+    age = datetime.now(timezone.utc) - datetime.fromisoformat(opened.replace("Z", "+00:00"))
+    return age < GRACE
 
 
 def close(repo, number, found):
     """Close the pull request and say why."""
     text = "\n".join(f"- {problem}" for problem in found)
-    comment = (f"{MARKER}\nThank you. This pull request is closed because it does not "
+    comment = (f"Thank you. This pull request is closed because it does not "
                f"follow the [contribution rules]({RULES_URL}):\n\n{text}\n\n"
                "Please fix this and open a new pull request.")
     api("PATCH", f"/repos/{repo}/pulls/{number}", {"state": "closed"})
@@ -180,19 +196,22 @@ def sweep(repo):
     One pull request that cannot be checked does not stop the others.
     """
     failed = 0
-    for pull in list(pages(f"/repos/{repo}/pulls?state=open")):
-        number = pull["number"]
+    for listed in list(pages(f"/repos/{repo}/pulls?state=open")):
+        number = listed["number"]
         try:
+            if young(listed) or trusted(listed, repo, listed["user"]["login"], permission):
+                continue
+            # read again right before closing: the list may be minutes old
+            pull = api("GET", f"/repos/{repo}/pulls/{number}")
             found = check(repo, pull)
-            if (not found or trusted(pull, repo, pull["user"]["login"], permission)
-                    or was_closed_before(repo, number)):
+            if not found or pull.get("state", "open") != "open" or reopened_by_team(repo, number):
                 continue
             if os.environ.get("DRY_RUN"):
                 print(f"#{number}: would be closed (dry run)")
             else:
                 close(repo, number, found)
                 print(f"#{number}: closed")
-        except urllib.error.URLError as error:
+        except Exception as error:  # a timeout too: go on with the next one
             print(f"#{number}: could not be checked: {error}")
             failed = 1
     return failed

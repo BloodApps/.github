@@ -5,6 +5,7 @@ import io
 import pathlib
 import unittest
 import urllib.error
+from datetime import datetime, timezone
 from unittest import mock
 
 import pr_rules
@@ -84,6 +85,12 @@ class Rules(unittest.TestCase):
         pr_rules.problems("fix: x", body, REPO, lambda r, n: calls.append(n))
         self.assertEqual(len(calls), pr_rules.MAX_LOOKUPS)
 
+    def test_comments_in_code_blocks_are_no_headings(self):
+        code = "```\n# run the tests\npytest\n```"
+        body = GOOD.split("| Step")[0] + code
+        self.assertEqual(check(body=body), [])
+        self.assertEqual(len(check(body=f"Closes #12\n```\n{GOOD}\n```")), 2)
+
     def test_titles(self):
         self.assertEqual(check(title="feat(ui)!: draw the frame"), [])
         for title in ("Update README", "fix: done.", "fix:", "fix: " + "x" * 70):
@@ -91,7 +98,7 @@ class Rules(unittest.TestCase):
 
 
 class Closing(unittest.TestCase):
-    def sweep(self, *pulls, comments=()):
+    def sweep(self, *pulls, events=()):
         """The writing calls that a sweep over these pull requests makes."""
         writes = []
 
@@ -99,10 +106,13 @@ class Closing(unittest.TestCase):
             if method != "GET":
                 writes.append((method, path))
                 return {}
-            if "/comments" in path:
-                return list(comments)
+            if "/events" in path:
+                return list(events)
             if "/pulls?" in path:
                 return list(pulls)
+            for one in pulls:
+                if path.endswith(f"/pulls/{one['number']}"):
+                    return one
             raise urllib.error.HTTPError(path, 404, "no such issue", None, None)
 
         with mock.patch.object(pr_rules, "api", api), \
@@ -122,12 +132,22 @@ class Closing(unittest.TestCase):
                                     pull(author="dependabot[bot]")), [])
 
     def test_a_maintainer_can_overrule_by_reopening(self):
-        marker = {"user": {"login": "github-actions[bot]"}, "body": pr_rules.MARKER}
-        self.assertEqual(self.sweep(pull(), comments=[marker]), [])
+        event = {"event": "reopened", "actor": {"login": "helper"}}
+        self.assertEqual(self.sweep(pull(), events=[event]), [])
 
-    def test_a_copied_marker_does_not_protect(self):
-        fake = {"user": {"login": "stranger"}, "body": pr_rules.MARKER}
-        self.assertEqual(len(self.sweep(pull(), comments=[fake])), 2)
+    def test_reopening_from_outside_does_not_protect(self):
+        event = {"event": "reopened", "actor": {"login": "stranger"}}
+        self.assertEqual(len(self.sweep(pull(), events=[event])), 2)
+
+    def test_a_new_pull_request_has_time_to_be_finished(self):
+        now = datetime.now(timezone.utc).isoformat()
+        self.assertEqual(self.sweep({**pull(), "created_at": now}), [])
+
+    def test_an_issue_closed_after_the_pull_request_was_opened_counts(self):
+        issue = {"state": "closed", "closed_at": "2027-01-02T00:00:00Z"}
+        with mock.patch.object(pr_rules, "api", lambda *a: issue):
+            self.assertTrue(pr_rules.is_open_issue(REPO, 12, "2027-01-01T00:00:00Z"))
+            self.assertFalse(pr_rules.is_open_issue(REPO, 12, "2027-01-03T00:00:00Z"))
 
     def test_unknown_permission_closes_nothing(self):
         def broken(repo, login):

@@ -50,7 +50,7 @@ Want to take an issue? Comment on it first, so that nobody does the same work tw
 
 What happens when a rule is broken:
 
-- **You have no write access to the repository:** the check turns red and the pull request is then closed with a comment that says what was missing. GitHub does not let you reopen it, so fix it and open a new one. If you think this was a mistake, say so in the closed pull request.
+- **You have no write access to the repository:** the pull request is closed with a comment (the check usually turns red first) that says what was missing. GitHub does not let you reopen it, so fix it and open a new one. If you think this was a mistake, say so in the closed pull request.
 - **You have write access** (maintainers and the agents working for them), your branch is in the repository itself, or you are a bot: nothing is closed. The check stays red, and editing the title or the description runs it again.
 
 Dependabot is exempt.

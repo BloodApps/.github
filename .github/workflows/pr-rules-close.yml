@@ -1,0 +1,14 @@
+name: PR rules, close
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: read
+  pull-requests: write
+jobs:
+  rules:
+    uses: BloodApps/.github/.github/workflows/pr-rules.yml@main
+    with:
+      close: true
