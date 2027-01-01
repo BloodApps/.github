@@ -1,0 +1,33 @@
+name: Feature
+description: The app should do something that it does not do yet
+type: Story
+body:
+  - type: markdown
+    attributes:
+      value: Please wait until the maintainer agrees before you build it. This form is public, so write nothing private.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Which problem does this solve?
+      description: Who needs it, and when.
+    validations:
+      required: true
+  - type: textarea
+    id: wish
+    attributes:
+      label: What should the app do?
+      description: The smallest version that would already be useful.
+    validations:
+      required: true
+  - type: textarea
+    id: other
+    attributes:
+      label: Other ways you thought of
+      description: Including what you do today, and what other apps do.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the open and closed issues.
+          required: true

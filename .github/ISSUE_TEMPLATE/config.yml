@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or help
+    url: https://github.com/orgs/BloodApps/discussions
+    about: Ask in Discussions, not in an issue.
+  - name: Suggest a new app
+    url: https://github.com/BloodApps/BloodApps.github.io/issues/new/choose
+    about: Ideas for a whole new app belong in the website repository.

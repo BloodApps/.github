@@ -1,0 +1,24 @@
+name: Idea
+description: A thought that needs discussion before anyone could build it
+type: Idea
+body:
+  - type: markdown
+    attributes:
+      value: An idea is not a promise that it gets built. This form is public, so write nothing private.
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it be worth it?
+    validations:
+      required: true
+  - type: textarea
+    id: open
+    attributes:
+      label: Open questions
+      description: What you do not know yet.
