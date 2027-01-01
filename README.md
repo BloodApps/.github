@@ -35,3 +35,4 @@ jobs:
 Tests of the script: `python3 -B -m unittest discover -s scripts -v`
 
 The rules for all apps are in the [guidelines](https://github.com/BloodApps/BloodApps.github.io/blob/main/GUIDELINES.md).
+
