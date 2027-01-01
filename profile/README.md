@@ -10,6 +10,8 @@ Open source apps for your own computer. Local, private and made by the community
 |-----|--------------|--------|
 | [BloodCode](https://github.com/BloodApps/BloodCode) | Runs large AI models on your own PC. A graphics card with 8 GB is enough. [Website](https://bloodcode.bloodapps.org/) | In development, no release yet |
 | [BloodLabel](https://github.com/BloodApps/BloodLabel) | A desktop app to create bands and artists and to make songs with your own Suno account | In development, no release yet |
+| [BloodModels](https://github.com/BloodApps/BloodModels) | A desktop app to deploy, control and chat with your own AI models on Modal. Linux only | In development, no release yet |
+| [BloodMusic](https://github.com/BloodApps/BloodMusic) | A desktop app to make beats, layer samples, play plugins and mix a song | Designed, not built yet |
 | [BloodTheme](https://github.com/BloodApps/BloodTheme) | Shared themes for all BloodApps programs, as a Blood package | In development, no release yet |
 | [BloodNative](https://github.com/BloodApps/BloodNative) | Blood packages that give apps one way to use sound, secret storage, the browser, files and folders on desktop and phone | Just started, packages still empty |
 | [BloodStudio](https://github.com/BloodApps/BloodStudio) | Guides you through planning and building your own app with AI | [Idea](https://github.com/BloodApps/BloodStudio/issues/1) |
