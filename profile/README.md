@@ -14,6 +14,7 @@ Open source apps for your own computer. Local, private and made by the community
 | [BloodMusic](https://github.com/BloodApps/BloodMusic) | A desktop app to make beats, layer samples, play plugins and mix a song | Designed, not built yet |
 | [BloodTheme](https://github.com/BloodApps/BloodTheme) | Shared themes for all BloodApps programs, as a Blood package | In development, no release yet |
 | [BloodNative](https://github.com/BloodApps/BloodNative) | Blood packages that give apps one way to use sound, secret storage, the browser, files and folders on desktop and phone | Just started, packages still empty |
+| [BloodBridge](https://github.com/BloodApps/BloodBridge) | One place for the account, API keys and connectors of the Blood apps. Linux first | Planned, only a project skeleton |
 | [BloodStudio](https://github.com/BloodApps/BloodStudio) | Guides you through planning and building your own app with AI | [Idea](https://github.com/BloodApps/BloodStudio/issues/1) |
 | BloodStore | An app store for checked apps | [Idea](https://github.com/BloodApps/BloodApps.github.io/issues/27) |
 | BloodVM | Creates virtual machines for Windows, macOS, Linux and Android | [Idea](https://github.com/BloodApps/BloodApps.github.io/issues/35) |
