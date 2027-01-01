@@ -1,6 +1,9 @@
+<!-- Rules: https://github.com/BloodApps/.github/blob/main/CONTRIBUTING.md
+A pull request without an open issue is not accepted. Use "Part of #" if more pull requests follow. -->
 Closes #
 
 ## What changed
+<!-- What and why, short, in your own words. -->
 
 ## How it was tested
 | Step (command or click) | Result |
