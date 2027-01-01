@@ -55,6 +55,14 @@ class Rules(unittest.TestCase):
     def test_no_description(self):
         self.assertEqual(len(check(body=None)), 3)
 
+    def test_headings_of_other_templates_and_line_ends_of_the_web_editor(self):
+        body = GOOD.replace("What changed", "What and why").replace("How it was tested",
+                                                                  "How I checked it")
+        self.assertEqual(check(body=body.replace("\n", "\r\n")), [])
+        empty = TEMPLATE.read_text(encoding="utf-8").replace("\n", "\r\n")
+        self.assertEqual(len(check(body=empty)), 3)
+        self.assertEqual(len(check(body=GOOD.replace("What changed", "What I could not test"))), 1)
+
     def test_titles(self):
         self.assertEqual(check(title="feat(ui)!: draw the frame"), [])
         for title in ("Update README", "fix: done.", "fix:", "fix: " + "x" * 70):

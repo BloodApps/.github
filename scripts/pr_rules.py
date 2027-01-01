@@ -19,6 +19,13 @@ RULES_URL = f"https://github.com/{ORG}/.github/blob/main/CONTRIBUTING.md"
 MARKER = "<!-- pr-rules -->"
 TITLE = re.compile(
     r"^(feat|fix|build|chore|ci|docs|perf|refactor|revert|style|test)(\([^()]+\))?!?: \S")
+# The headings of the two sections that every description needs. Repositories with their own
+# template word them differently.
+SECTIONS = {
+    "What changed": r"What(?: changed| changes| and why)?",
+    "How it was tested": r"How (?:it was tested|it was checked|I checked it|I tested it|checked)"
+                         r"|Check(?:ed|s)|Test(?:s|ing)?",
+}
 # "Closes #12", "Part of Owner/repo#3" or "Fixes https://github.com/Owner/repo/issues/4"
 LINK = re.compile(
     r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|part of|refs?)\b:?\s+"
@@ -32,10 +39,11 @@ def visible(body):
     return re.sub(r"```.*?(```|\Z)|`[^`\n]*`", "", body, flags=re.DOTALL)
 
 
-def section(body, heading):
-    """The text under "## heading", without empty table rows and table headers."""
-    match = re.search(rf"^##+[ \t]*{heading}[^\n]*\n(.*?)(?=^##+ |\Z)",
-                      body or "", re.IGNORECASE | re.MULTILINE | re.DOTALL)
+def section(body, headings):
+    """The text under a "##" heading that matches, without empty table rows and table headers."""
+    body = (body or "").replace("\r\n", "\n")  # the web editor of GitHub sends CRLF
+    match = re.search(rf"^##+[ \t]*(?:{headings})[ \t:]*\n(.*?)(?=^##+ |\Z)",
+                      body, re.IGNORECASE | re.MULTILINE | re.DOTALL)
     if not match:
         return ""
     text = re.sub(r"<!--.*?(-->|\Z)", "", match.group(1), flags=re.DOTALL)
@@ -58,8 +66,8 @@ def problems(title, body, repo, is_open_issue):
     if not TITLE.match(title) or len(title) > 72 or title.endswith("."):
         found.append("The title does not follow Conventional Commits: `<type>(<part>): <what>`, "
                      "at most 72 characters, no period at the end.")
-    for heading in ("What changed", "How it was tested"):
-        if not section(body, heading):
+    for heading, accepted in SECTIONS.items():
+        if not section(body, accepted):
             found.append(f'The section "## {heading}" is missing or empty.')
     return found
 
