@@ -1,6 +1,6 @@
 # Contributing to BloodApps
 
-Thank you for helping. These rules hold in every BloodApps repository. A repository can add rules of its own, but not drop any of these. The [guidelines for every app](https://github.com/BloodApps/BloodApps.github.io/blob/main/GUIDELINES.md) hold too.
+Thank you for helping. These rules hold in every BloodApps repository. A repository can add rules of its own, but not drop any of these. The [guidelines for every app](https://github.com/BloodApps/BloodApps.github.io/blob/main/GUIDELINES.md) hold too, and so does the [way of working in BloodFlow](https://github.com/BloodApps/BloodFlow/blob/main/instructions/INDEX.md), for people and AI models alike.
 
 > [!IMPORTANT]
 > **Every pull request needs an issue.** A pull request from outside without an issue, or one that breaks the [rules below](#the-rules-the-check-enforces), is **closed automatically**, usually within about an hour.
